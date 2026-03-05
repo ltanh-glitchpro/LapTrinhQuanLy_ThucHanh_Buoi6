@@ -103,78 +103,79 @@ namespace QLBH.Forms
         private void btnXuat_Click(object sender, EventArgs e)
         {
             SaveFileDialog saveFileDialog = new SaveFileDialog();
-            saveFileDialog.Title = "Xuất dữ liệu ra tập tin Excel";
-            saveFileDialog.Filter = "Tập tin Excel|*.xls;*.xlsx";
-            saveFileDialog.FileName = "HoaDon_" + DateTime.Now.ToShortDateString().Replace("/", "_") + ".xlsx";
+            saveFileDialog.Title = "Xuất dữ liệu Hóa đơn ra Excel";
+            saveFileDialog.Filter = "Tập tin Excel|*.xlsx";
+            saveFileDialog.FileName = "HoaDon_" + DateTime.Now.ToString("ddMMyyyy") + ".xlsx";
 
-            if (saveFileDialog.ShowDialog() != DialogResult.OK)
-                return;
-
-            try
+            if (saveFileDialog.ShowDialog() == DialogResult.OK)
             {
-                // Table for invoices
-                DataTable dtHoaDon = new DataTable("HoaDon");
-                dtHoaDon.Columns.AddRange(new DataColumn[]
+                try
                 {
-                    new DataColumn("ID", typeof(int)),
-                    new DataColumn("NgayLap", typeof(DateTime)),
-                    new DataColumn("NhanVien", typeof(string)),
-                    new DataColumn("KhachHang", typeof(string)),
-                    new DataColumn("TongTien", typeof(decimal))
-                });
-
-                // Table for invoice details
-                DataTable dtChiTiet = new DataTable("HoaDon_ChiTiet");
-                dtChiTiet.Columns.AddRange(new DataColumn[]
-                {
-                    new DataColumn("ID", typeof(int)),
-                    new DataColumn("HoaDonID", typeof(int)),
-                    new DataColumn("SanPhamID", typeof(int)),
-                    new DataColumn("TenSanPham", typeof(string)),
-                    new DataColumn("SoLuongBan", typeof(int)),
-                    new DataColumn("DonGiaBan", typeof(decimal)),
-                    new DataColumn("ThanhTien", typeof(decimal))
-                });
-
-                var hoaDon = context.HoaDon.ToList();
-
-                foreach (var p in hoaDon)
-                {
-                    string tenNV = context.NhanVien.Find(p.NhanVienID)?.HoVaTen ?? string.Empty;
-                    string tenKH = context.KhachHang.Find(p.KhachHangID)?.HoVaTen ?? string.Empty;
-
-                    var cts = context.HoaDon_ChiTiet.Where(x => x.HoaDonID == p.ID).ToList();
-                    decimal tong = 0m;
-                    foreach (var ct in cts)
+                    using (XLWorkbook wb = new XLWorkbook())
                     {
-                        decimal thanhTien = Convert.ToDecimal(ct.SoLuongBan) * Convert.ToDecimal(ct.DonGiaBan);
-                        tong += thanhTien;
+                        // --- SHEET 1: DANH SÁCH HÓA ĐƠN ---
+                        DataTable dtHoaDon = new DataTable();
+                        dtHoaDon.Columns.AddRange(new DataColumn[] {
+                    new DataColumn("Mã HĐ", typeof(int)),
+                    new DataColumn("Tên Nhân Viên", typeof(string)),
+                    new DataColumn("Tên Khách Hàng", typeof(string)),
+                    new DataColumn("Ngày Lập", typeof(DateTime)),
+                    new DataColumn("Tổng Tiền", typeof(double)),
+                    new DataColumn("Ghi Chú", typeof(string))
+                });
 
-                        var sp = context.SanPham.Find(ct.SanPhamID);
-                        string tenSP = sp?.TenSanPham ?? string.Empty;
+                        // Truy vấn dữ liệu sử dụng lớp DanhSachHoaDon để lấy đầy đủ thông tin tên
+                        var dsHoaDon = context.HoaDon.Select(r => new DanhSachHoaDon
+                        {
+                            ID = r.ID,
+                            HoVaTenNhanVien = r.NhanVien.HoVaTen,
+                            HoVaTenKhachHang = r.KhachHang.HoVaTen,
+                            NgayLap = r.NgayLap,
+                            GhiChuHoaDon = r.GhiChuHoaDon,
+                            // Tính tổng tiền trực tiếp từ danh sách chi tiết
+                            TongTienHoaDon = r.HoaDon_ChiTiet.Sum(ct => ct.SoLuongBan * ct.DonGiaBan)
+                        }).ToList();
 
-                        dtChiTiet.Rows.Add(ct.ID, ct.HoaDonID, ct.SanPhamID, tenSP, ct.SoLuongBan, ct.DonGiaBan, thanhTien);
+                        foreach (var hd in dsHoaDon)
+                        {
+                            dtHoaDon.Rows.Add(hd.ID, hd.HoVaTenNhanVien, hd.HoVaTenKhachHang, hd.NgayLap, hd.TongTienHoaDon, hd.GhiChuHoaDon);
+                        }
+                        var sheetHD = wb.Worksheets.Add(dtHoaDon, "HoaDon");
+                        sheetHD.Columns().AdjustToContents(); // Tự động giãn cột
+
+                        // --- SHEET 2: CHI TIẾT HÓA ĐƠN ---
+                        DataTable dtChiTiet = new DataTable();
+                        dtChiTiet.Columns.AddRange(new DataColumn[] {
+                    new DataColumn("Mã HĐ", typeof(int)),
+                    new DataColumn("Tên Sản Phẩm", typeof(string)),
+                    new DataColumn("Số Lượng", typeof(int)),
+                    new DataColumn("Đơn Giá", typeof(int)),
+                    new DataColumn("Thành Tiền", typeof(double))
+                });
+
+                        var dsChiTiet = context.HoaDon_ChiTiet.Select(ct => new {
+                            ct.HoaDonID,
+                            TenSP = ct.SanPham.TenSanPham,
+                            ct.SoLuongBan,
+                            ct.DonGiaBan,
+                            ThanhTien = ct.SoLuongBan * ct.DonGiaBan
+                        }).ToList();
+
+                        foreach (var ct in dsChiTiet)
+                        {
+                            dtChiTiet.Rows.Add(ct.HoaDonID, ct.TenSP, ct.SoLuongBan, ct.DonGiaBan, ct.ThanhTien);
+                        }
+                        var sheetCT = wb.Worksheets.Add(dtChiTiet, "HoaDon_ChiTiet");
+                        sheetCT.Columns().AdjustToContents();
+
+                        wb.SaveAs(saveFileDialog.FileName);
+                        MessageBox.Show("Xuất báo cáo hóa đơn thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }
-
-                    dtHoaDon.Rows.Add(p.ID, p.NgayLap, tenNV, tenKH, tong);
                 }
-
-                using (XLWorkbook wb = new XLWorkbook())
+                catch (Exception ex)
                 {
-                    var sheet1 = wb.Worksheets.Add(dtHoaDon, "HoaDon");
-                    sheet1.Columns().AdjustToContents();
-
-                    var sheet2 = wb.Worksheets.Add(dtChiTiet, "HoaDon_ChiTiet");
-                    sheet2.Columns().AdjustToContents();
-
-                    wb.SaveAs(saveFileDialog.FileName);
+                    MessageBox.Show("Lỗi: " + ex.Message, "Lỗi hệ thống", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
-
-                MessageBox.Show("Đã xuất dữ liệu 2 sheet (HoaDon, HoaDon_ChiTiet) ra Excel thành công.", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -187,65 +188,38 @@ namespace QLBH.Forms
         private void btnNhap_Click(object sender, EventArgs e)
         {
             OpenFileDialog openFileDialog = new OpenFileDialog();
-            openFileDialog.Title = "Nhập dữ liệu từ tập tin Excel";
-            openFileDialog.Filter = "Tập tin Excel|*.xls;*.xlsx";
-            openFileDialog.Multiselect = false;
+            openFileDialog.Title = "Nhập dữ liệu Hóa đơn từ Excel";
+            openFileDialog.Filter = "Tập tin Excel|*.xlsx";
 
             if (openFileDialog.ShowDialog() == DialogResult.OK)
             {
                 try
                 {
-                    DataTable table = new DataTable();
                     using (XLWorkbook workbook = new XLWorkbook(openFileDialog.FileName))
                     {
-                        IXLWorksheet worksheet = workbook.Worksheet(1);
-                        bool firstRow = true;
-                        string readRange = "1:1";
-                        foreach (IXLRow row in worksheet.RowsUsed())
-                        {
-                            // Đọc dòng tiêu đề (dòng đầu tiên) 
-                            if (firstRow)
-                            {
-                                readRange = string.Format("{0}:{1}", 1, row.LastCellUsed().Address.ColumnNumber);
-                                foreach (IXLCell cell in row.Cells(readRange))
-                                    table.Columns.Add(cell.Value.ToString());
-                                firstRow = false;
-                            }
-                            else // Đọc các dòng nội dung (các dòng tiếp theo) 
-                            {
-                                table.Rows.Add();
-                                int cellIndex = 0;
-                                foreach (IXLCell cell in row.Cells(readRange))
-                                {
-                                    table.Rows[table.Rows.Count - 1][cellIndex] = cell.Value.ToString();
-                                    cellIndex++;
-                                }
-                            }
-                        }
-                        if (table.Rows.Count > 0)
-                        {
-                            foreach (DataRow r in table.Rows)
-                            {
-                                HoaDon hd = new HoaDon();
-                                hd.NhanVienID = int.Parse(r["NhanVienID"].ToString());
-                                hd.KhachHangID = int.Parse(r["KhachHangID"].ToString());
-                                hd.NgayLap = DateTime.Parse(r["NgayLap"].ToString());
-                                hd.GhiChuHoaDon = r["GhiChuHoaDon"].ToString();
+                        // Nhập dữ liệu từ sheet mang tên "HoaDon"
+                        var worksheet = workbook.Worksheet("HoaDon");
+                        var rows = worksheet.RangeUsed().RowsUsed().Skip(1); // Bỏ qua dòng tiêu đề
 
-                                context.HoaDon.Add(hd);
-                            }
-                            context.SaveChanges();
+                        foreach (var row in rows)
+                        {
+                            HoaDon hd = new HoaDon();
+                            // Lưu ý: Cột ID tự tăng trong DB nên không nhập từ Excel
+                            hd.NhanVienID = int.Parse(row.Cell(2).Value.ToString());
+                            hd.KhachHangID = int.Parse(row.Cell(3).Value.ToString());
+                            hd.NgayLap = DateTime.Parse(row.Cell(4).Value.ToString());
+                            hd.GhiChuHoaDon = row.Cell(5).Value.ToString();
 
-                            MessageBox.Show("Đã nhập thành công " + table.Rows.Count + " dòng.", "Thành công", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                            frmHoaDon_Load(sender, e);
+                            context.HoaDon.Add(hd);
                         }
-                        if (firstRow)
-                            MessageBox.Show("Tập tin Excel rỗng.", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+                        context.SaveChanges();
+                        MessageBox.Show("Nhập dữ liệu hóa đơn thành công!", "Thông báo");
+                        frmHoaDon_Load(sender, e);
                     }
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show(ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+                    MessageBox.Show("Lỗi nhập file: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
         }

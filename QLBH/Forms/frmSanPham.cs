@@ -498,23 +498,35 @@ namespace QLBH.Forms
             table.Columns.AddRange(new DataColumn[] {
                 new DataColumn("ID", typeof(int)),
                 new DataColumn("TenSanPham", typeof(string)),
-                new DataColumn("LoaiSanPhamID", typeof(int)),
-                new DataColumn("HangSanXuatID", typeof(int)),
-                new DataColumn("DonGia", typeof(decimal)),
-                new DataColumn("SoLuong", typeof(int))
+                new DataColumn("TenLoai", typeof(string)),
+                new DataColumn("TenHangSanXuat", typeof(string)),
+                new DataColumn("DonGia", typeof(int)),
+                new DataColumn("SoLuong", typeof(int)),
+                new DataColumn("MoTa", typeof(string))
             });
+                    // Lấy dữ liệu sản phẩm từ CSDL và thêm vào DataTable
+                    var sanPham = context.SanPham.Select(sp => new
+                    {
+                        sp.ID,
+                        sp.TenSanPham,
+                        TenLoai = sp.LoaiSanPham != null ? sp.LoaiSanPham.TenLoai : "",
+                        LoaiSanPhamID = sp.LoaiSanPhamID,
+                        HangSanXuatID = sp.HangSanXuatID,
+                        sp.DonGia,
+                        sp.SoLuong,
+                        sp.MoTa
+                    }).ToList();
 
-            var sanPham = context.SanPham.ToList();
-
-            foreach (var sp in sanPham)
+                    foreach (var sp in sanPham)
             {
                 table.Rows.Add(
                     sp.ID,
                     sp.TenSanPham,
-                    sp.LoaiSanPhamID,
-                    sp.HangSanXuatID,
+                    sp.TenLoai,
+                    context.HangSanXuat.FirstOrDefault(h => h.ID == sp.HangSanXuatID)?.TenHangSanXuat ?? "",
                     sp.DonGia,
-                    sp.SoLuong
+                    sp.SoLuong,
+                    sp.MoTa
                 );
             }
 

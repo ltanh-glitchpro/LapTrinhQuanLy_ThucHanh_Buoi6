@@ -53,8 +53,6 @@
             btnLuuHoaDon = new Button();
             btnInHoaDon = new Button();
             btnThoat = new Button();
-            btnXuat = new Button();
-            btnNhap = new Button();
             gpbThongTinLoai.SuspendLayout();
             gpbThongtinchitiethoadon.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dataGridView).BeginInit();
@@ -302,35 +300,11 @@
             btnThoat.Text = "Thoát";
             btnThoat.UseVisualStyleBackColor = true;
             // 
-            // btnXuat
-            // 
-            btnXuat.ForeColor = Color.Red;
-            btnXuat.Location = new Point(702, 547);
-            btnXuat.Name = "btnXuat";
-            btnXuat.Size = new Size(110, 28);
-            btnXuat.TabIndex = 21;
-            btnXuat.Text = "Xuất...";
-            btnXuat.UseVisualStyleBackColor = true;
-            btnXuat.Click += btnXuat_Click;
-            // 
-            // btnNhap
-            // 
-            btnNhap.ForeColor = Color.Red;
-            btnNhap.Location = new Point(214, 547);
-            btnNhap.Name = "btnNhap";
-            btnNhap.Size = new Size(110, 28);
-            btnNhap.TabIndex = 22;
-            btnNhap.Text = "Nhập...";
-            btnNhap.UseVisualStyleBackColor = true;
-            btnNhap.Click += btnNhap_Click;
-            // 
             // frmHoaDon_ChiTiet
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(994, 587);
-            Controls.Add(btnNhap);
-            Controls.Add(btnXuat);
             Controls.Add(btnLuuHoaDon);
             Controls.Add(btnInHoaDon);
             Controls.Add(btnThoat);
@@ -377,7 +351,5 @@
         private Button btnLuuHoaDon;
         private Button btnInHoaDon;
         private Button btnThoat;
-        private Button btnXuat;
-        private Button btnNhap;
     }
 }
