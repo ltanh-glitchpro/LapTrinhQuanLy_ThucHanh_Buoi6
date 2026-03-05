@@ -44,13 +44,14 @@
             TongTienHoaDon = new DataGridViewTextBoxColumn();
             XemChiTiet = new DataGridViewLinkColumn();
             txtTimKiem = new TextBox();
+            btnNhap = new Button();
             gpbDanhSach.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dataGridView).BeginInit();
             SuspendLayout();
             // 
             // btnLapHoaDon
             // 
-            btnLapHoaDon.Location = new Point(141, 398);
+            btnLapHoaDon.Location = new Point(89, 398);
             btnLapHoaDon.Name = "btnLapHoaDon";
             btnLapHoaDon.Size = new Size(153, 29);
             btnLapHoaDon.TabIndex = 0;
@@ -60,7 +61,7 @@
             // 
             // btnInHoaDon
             // 
-            btnInHoaDon.Location = new Point(300, 398);
+            btnInHoaDon.Location = new Point(248, 398);
             btnInHoaDon.Name = "btnInHoaDon";
             btnInHoaDon.Size = new Size(116, 29);
             btnInHoaDon.TabIndex = 1;
@@ -70,7 +71,7 @@
             // 
             // btnSua
             // 
-            btnSua.Location = new Point(422, 398);
+            btnSua.Location = new Point(370, 398);
             btnSua.Name = "btnSua";
             btnSua.Size = new Size(94, 29);
             btnSua.TabIndex = 2;
@@ -80,7 +81,7 @@
             // 
             // btnXoa
             // 
-            btnXoa.Location = new Point(522, 398);
+            btnXoa.Location = new Point(470, 398);
             btnXoa.Name = "btnXoa";
             btnXoa.Size = new Size(94, 29);
             btnXoa.TabIndex = 3;
@@ -90,7 +91,7 @@
             // 
             // btnThoat
             // 
-            btnThoat.Location = new Point(622, 398);
+            btnThoat.Location = new Point(570, 398);
             btnThoat.Name = "btnThoat";
             btnThoat.Size = new Size(94, 29);
             btnThoat.TabIndex = 4;
@@ -100,7 +101,7 @@
             // 
             // btnTimKiem
             // 
-            btnTimKiem.Location = new Point(722, 398);
+            btnTimKiem.Location = new Point(670, 398);
             btnTimKiem.Name = "btnTimKiem";
             btnTimKiem.Size = new Size(94, 29);
             btnTimKiem.TabIndex = 5;
@@ -110,7 +111,7 @@
             // 
             // btnXuat
             // 
-            btnXuat.Location = new Point(822, 398);
+            btnXuat.Location = new Point(770, 398);
             btnXuat.Name = "btnXuat";
             btnXuat.Size = new Size(94, 29);
             btnXuat.TabIndex = 6;
@@ -197,11 +198,22 @@
             txtTimKiem.Size = new Size(286, 27);
             txtTimKiem.TabIndex = 8;
             // 
+            // btnNhap
+            // 
+            btnNhap.Location = new Point(870, 398);
+            btnNhap.Name = "btnNhap";
+            btnNhap.Size = new Size(94, 29);
+            btnNhap.TabIndex = 9;
+            btnNhap.Text = "Nhập...";
+            btnNhap.UseVisualStyleBackColor = true;
+            btnNhap.Click += btnNhap_Click;
+            // 
             // frmHoaDon
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(1066, 477);
+            Controls.Add(btnNhap);
             Controls.Add(txtTimKiem);
             Controls.Add(gpbDanhSach);
             Controls.Add(btnXuat);
@@ -239,5 +251,6 @@
         private DataGridViewTextBoxColumn TongTienHoaDon;
         private DataGridViewLinkColumn XemChiTiet;
         private TextBox txtTimKiem;
+        private Button btnNhap;
     }
 }

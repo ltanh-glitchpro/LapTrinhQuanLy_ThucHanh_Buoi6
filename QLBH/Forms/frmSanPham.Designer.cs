@@ -28,9 +28,11 @@
         /// </summary>
         private void InitializeComponent()
         {
-            DataGridViewCellStyle dataGridViewCellStyle2 = new DataGridViewCellStyle();
             btnXoa = new Button();
             gpbThongTinSanPham = new GroupBox();
+            picXoay = new PictureBox();
+            picThem = new PictureBox();
+            picXoa = new PictureBox();
             btnDoiAnh = new Button();
             picHinhAnh = new PictureBox();
             txtMoTa = new TextBox();
@@ -62,18 +64,15 @@
             DonGia = new DataGridViewTextBoxColumn();
             HinhAnh = new DataGridViewImageColumn();
             gpbDanhSach = new GroupBox();
-            picXoa = new PictureBox();
-            picThem = new PictureBox();
-            picXoay = new PictureBox();
             gpbThongTinSanPham.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)picXoay).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)picThem).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)picXoa).BeginInit();
             ((System.ComponentModel.ISupportInitialize)picHinhAnh).BeginInit();
             ((System.ComponentModel.ISupportInitialize)numDonGia).BeginInit();
             ((System.ComponentModel.ISupportInitialize)numSoLuong).BeginInit();
             ((System.ComponentModel.ISupportInitialize)dataGridView).BeginInit();
             gpbDanhSach.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)picXoa).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)picThem).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)picXoay).BeginInit();
             SuspendLayout();
             // 
             // btnXoa
@@ -121,6 +120,36 @@
             gpbThongTinSanPham.TabIndex = 6;
             gpbThongTinSanPham.TabStop = false;
             gpbThongTinSanPham.Text = "Thông tin sản phẩm";
+            // 
+            // picXoay
+            // 
+            picXoay.BackgroundImage = Properties.Resources.Xoay;
+            picXoay.BackgroundImageLayout = ImageLayout.Stretch;
+            picXoay.Location = new Point(830, 61);
+            picXoay.Name = "picXoay";
+            picXoay.Size = new Size(33, 30);
+            picXoay.TabIndex = 30;
+            picXoay.TabStop = false;
+            // 
+            // picThem
+            // 
+            picThem.BackgroundImage = Properties.Resources.Thêm;
+            picThem.BackgroundImageLayout = ImageLayout.Stretch;
+            picThem.Location = new Point(830, 133);
+            picThem.Name = "picThem";
+            picThem.Size = new Size(33, 30);
+            picThem.TabIndex = 29;
+            picThem.TabStop = false;
+            // 
+            // picXoa
+            // 
+            picXoa.BackgroundImage = Properties.Resources.Xóa;
+            picXoa.BackgroundImageLayout = ImageLayout.Stretch;
+            picXoa.Location = new Point(830, 97);
+            picXoa.Name = "picXoa";
+            picXoa.Size = new Size(33, 30);
+            picXoa.TabIndex = 27;
+            picXoa.TabStop = false;
             // 
             // btnDoiAnh
             // 
@@ -221,6 +250,7 @@
             btnXuat.TabIndex = 6;
             btnXuat.Text = "Xuất...";
             btnXuat.UseVisualStyleBackColor = true;
+            btnXuat.Click += btnXuat_Click;
             // 
             // btnTimKiem
             // 
@@ -241,6 +271,7 @@
             btnNhap.TabIndex = 12;
             btnNhap.Text = "Nhập...";
             btnNhap.UseVisualStyleBackColor = true;
+            btnNhap.Click += btnNhap_Click;
             // 
             // lblTenSanPham
             // 
@@ -343,12 +374,11 @@
             dataGridView.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dataGridView.Size = new Size(1138, 366);
             dataGridView.TabIndex = 1;
-            dataGridView.CellFormatting += dataGridView_CellFormatting;
             // 
             // ID
             // 
             ID.DataPropertyName = "ID";
-            ID.FillWeight = 25.30435F;
+            ID.FillWeight = 33.15508F;
             ID.HeaderText = "ID";
             ID.MinimumWidth = 6;
             ID.Name = "ID";
@@ -356,6 +386,7 @@
             // TenLoai
             // 
             TenLoai.DataPropertyName = "TenLoai";
+            TenLoai.FillWeight = 71.59508F;
             TenLoai.HeaderText = "Phân Loại";
             TenLoai.MinimumWidth = 6;
             TenLoai.Name = "TenLoai";
@@ -363,6 +394,7 @@
             // TenHangSanXuat
             // 
             TenHangSanXuat.DataPropertyName = "TenHangSanXuat";
+            TenHangSanXuat.FillWeight = 71.59508F;
             TenHangSanXuat.HeaderText = "Hãng sản xuất";
             TenHangSanXuat.MinimumWidth = 6;
             TenHangSanXuat.Name = "TenHangSanXuat";
@@ -370,6 +402,7 @@
             // TenSanPham
             // 
             TenSanPham.DataPropertyName = "TenSanPham";
+            TenSanPham.FillWeight = 71.59508F;
             TenSanPham.HeaderText = "Tên sản phẩm";
             TenSanPham.MinimumWidth = 6;
             TenSanPham.Name = "TenSanPham";
@@ -377,6 +410,7 @@
             // SoLuong
             // 
             SoLuong.DataPropertyName = "SoLuong";
+            SoLuong.FillWeight = 71.59508F;
             SoLuong.HeaderText = "Số lượng";
             SoLuong.MinimumWidth = 6;
             SoLuong.Name = "SoLuong";
@@ -384,6 +418,7 @@
             // DonGia
             // 
             DonGia.DataPropertyName = "DonGia";
+            DonGia.FillWeight = 71.59508F;
             DonGia.HeaderText = "Đơn giá";
             DonGia.MinimumWidth = 6;
             DonGia.Name = "DonGia";
@@ -391,12 +426,12 @@
             // HinhAnh
             // 
             HinhAnh.DataPropertyName = "HinhAnh";
-            HinhAnh.DefaultCellStyle = dataGridViewCellStyle2;
-            HinhAnh.FillWeight = 20F;
+            HinhAnh.FillWeight = 228.8695F;
             HinhAnh.HeaderText = "Hình ảnh";
             HinhAnh.ImageLayout = DataGridViewImageCellLayout.Zoom;
             HinhAnh.MinimumWidth = 6;
             HinhAnh.Name = "HinhAnh";
+            HinhAnh.Resizable = DataGridViewTriState.True;
             // 
             // gpbDanhSach
             // 
@@ -407,36 +442,6 @@
             gpbDanhSach.TabIndex = 7;
             gpbDanhSach.TabStop = false;
             gpbDanhSach.Text = "Danh sách sản phẩm:";
-            // 
-            // picXoa
-            // 
-            picXoa.BackgroundImage = Properties.Resources.Xóa;
-            picXoa.BackgroundImageLayout = ImageLayout.Stretch;
-            picXoa.Location = new Point(830, 97);
-            picXoa.Name = "picXoa";
-            picXoa.Size = new Size(33, 30);
-            picXoa.TabIndex = 27;
-            picXoa.TabStop = false;
-            // 
-            // picThem
-            // 
-            picThem.BackgroundImage = Properties.Resources.Thêm;
-            picThem.BackgroundImageLayout = ImageLayout.Stretch;
-            picThem.Location = new Point(830, 133);
-            picThem.Name = "picThem";
-            picThem.Size = new Size(33, 30);
-            picThem.TabIndex = 29;
-            picThem.TabStop = false;
-            // 
-            // picXoay
-            // 
-            picXoay.BackgroundImage = Properties.Resources.Xoay;
-            picXoay.BackgroundImageLayout = ImageLayout.Stretch;
-            picXoay.Location = new Point(830, 61);
-            picXoay.Name = "picXoay";
-            picXoay.Size = new Size(33, 30);
-            picXoay.TabIndex = 30;
-            picXoay.TabStop = false;
             // 
             // frmSanPham
             // 
@@ -451,14 +456,14 @@
             Load += frmSanPham_Load;
             gpbThongTinSanPham.ResumeLayout(false);
             gpbThongTinSanPham.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)picXoay).EndInit();
+            ((System.ComponentModel.ISupportInitialize)picThem).EndInit();
+            ((System.ComponentModel.ISupportInitialize)picXoa).EndInit();
             ((System.ComponentModel.ISupportInitialize)picHinhAnh).EndInit();
             ((System.ComponentModel.ISupportInitialize)numDonGia).EndInit();
             ((System.ComponentModel.ISupportInitialize)numSoLuong).EndInit();
             ((System.ComponentModel.ISupportInitialize)dataGridView).EndInit();
             gpbDanhSach.ResumeLayout(false);
-            ((System.ComponentModel.ISupportInitialize)picXoa).EndInit();
-            ((System.ComponentModel.ISupportInitialize)picThem).EndInit();
-            ((System.ComponentModel.ISupportInitialize)picXoay).EndInit();
             ResumeLayout(false);
         }
 
@@ -499,6 +504,9 @@
         private NumericUpDown numDonGia;
         private Button btnDoiAnh;
         private PictureBox picHinhAnh;
+        private PictureBox picXoay;
+        private PictureBox picThem;
+        private PictureBox picXoa;
         private DataGridViewTextBoxColumn ID;
         private DataGridViewTextBoxColumn TenLoai;
         private DataGridViewTextBoxColumn TenHangSanXuat;
@@ -506,8 +514,5 @@
         private DataGridViewTextBoxColumn SoLuong;
         private DataGridViewTextBoxColumn DonGia;
         private DataGridViewImageColumn HinhAnh;
-        private PictureBox picXoay;
-        private PictureBox picThem;
-        private PictureBox picXoa;
     }
 }

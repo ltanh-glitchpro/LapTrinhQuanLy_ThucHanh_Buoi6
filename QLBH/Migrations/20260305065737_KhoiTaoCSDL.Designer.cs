@@ -12,7 +12,7 @@ using QLBH.Data;
 namespace QLBH.Migrations
 {
     [DbContext(typeof(QLBHDbContext))]
-    [Migration("20260226084452_KhoiTaoCSDL")]
+    [Migration("20260305065737_KhoiTaoCSDL")]
     partial class KhoiTaoCSDL
     {
         /// <inheritdoc />

@@ -1,4 +1,5 @@
-﻿using QLBH.Data;
+﻿using ClosedXML.Excel;
+using QLBH.Data;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -221,239 +222,142 @@ namespace QLBH.Forms
 
         private void btnNhap_Click(object sender, EventArgs e)
         {
-            // Hỏi chọn file CSV
-            using OpenFileDialog ofd = new OpenFileDialog
-            {
-                Filter = "CSV files (*.csv)|*.csv|All files (*.*)|*.*",
-                Title = "Chọn file CSV để nhập",
-                Multiselect = false
-            };
+            OpenFileDialog openFileDialog = new OpenFileDialog();
+            openFileDialog.Title = "Nhập dữ liệu Khách Hàng từ Excel";
+            openFileDialog.Filter = "Tập tin Excel|*.xls;*.xlsx";
+            openFileDialog.Multiselect = false;
 
-            if (ofd.ShowDialog() != DialogResult.OK)
+            if (openFileDialog.ShowDialog() == DialogResult.OK)
             {
-                return; // Người dùng hủy
-            }
-
-            string path = ofd.FileName;
-            List<string> lines;
-            try
-            {
-                // Đọc tất cả dòng với encoding UTF8 (hỗ trợ tiếng Việt)
-                lines = File.ReadAllLines(path, Encoding.UTF8).ToList();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Không thể đọc file: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
-            }
-
-            if (lines.Count == 0)
-            {
-                MessageBox.Show("File rỗng.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-
-            // Hàm tách dòng CSV (hỗ trợ dấu nháy kép)
-            static List<string> ParseCsvLine(string line)
-            {
-                var result = new List<string>();
-                if (line == null) return result;
-
-                var cur = new StringBuilder();
-                bool inQuotes = false;
-                for (int i = 0; i < line.Length; i++)
+                try
                 {
-                    char c = line[i];
-                    if (inQuotes)
+                    DataTable table = new DataTable();
+
+                    using (XLWorkbook workbook = new XLWorkbook(openFileDialog.FileName))
                     {
-                        if (c == '"')
+                        IXLWorksheet worksheet = workbook.Worksheet(1);
+                        bool firstRow = true;
+                        string readRange = "";
+
+                        foreach (IXLRow row in worksheet.RowsUsed())
                         {
-                            // Nếu là "" coi là dấu " trong dữ liệu
-                            if (i + 1 < line.Length && line[i + 1] == '"')
+                            if (firstRow)
                             {
-                                cur.Append('"');
-                                i++;
+                                readRange = $"1:{row.LastCellUsed().Address.ColumnNumber}";
+                                foreach (IXLCell cell in row.Cells(readRange))
+                                {
+                                    table.Columns.Add(cell.Value.ToString());
+                                }
+                                firstRow = false;
                             }
                             else
                             {
-                                inQuotes = false;
+                                table.Rows.Add();
+                                int cellIndex = 0;
+                                foreach (IXLCell cell in row.Cells(readRange))
+                                {
+                                    table.Rows[table.Rows.Count - 1][cellIndex] = cell.Value.ToString();
+                                    cellIndex++;
+                                }
                             }
                         }
-                        else
-                        {
-                            cur.Append(c);
-                        }
-                    }
-                    else
-                    {
-                        if (c == '"')
-                        {
-                            inQuotes = true;
-                        }
-                        else if (c == ',')
-                        {
-                            result.Add(cur.ToString());
-                            cur.Clear();
-                        }
-                        else
-                        {
-                            cur.Append(c);
-                        }
-                    }
-                }
-                result.Add(cur.ToString());
-                return result;
-            }
 
-            // Kiểm tra header (nếu có)
-            var headerFields = ParseCsvLine(lines[0]);
-            bool hasHeader = headerFields.Any(h =>
-                new[] { "hovaten", "hovaten", "hoten", "ten", "tenkh", "hovaten".ToLower(), "tenkh".ToLower(), "hovaten".ToLower(), "dienthoai", "sodienthoai", "sdt", "diachi", "address" }
-                .Contains(headerFields[0].Trim().ToLower())) // heuristic: nếu trường đầu giống tên thì coi là header
-                || headerFields.Any(h => new[] { "hovaten", "dienthoai", "diachi", "ten", "sdt", "sodienthoai" }.Contains(h.Trim().ToLower()));
-
-            int startLine = hasHeader ? 1 : 0;
-
-            int added = 0, skipped = 0;
-            for (int i = startLine; i < lines.Count; i++)
-            {
-                var fields = ParseCsvLine(lines[i]);
-                if (fields.Count < 1)
-                {
-                    skipped++;
-                    continue;
-                }
-
-                // Nếu header có tên cột, tìm index tương ứng; nếu không, giả sử thứ tự: HoVaTen, DienThoai, DiaChi
-                string ten = string.Empty;
-                string sdt = string.Empty;
-                string diachi = string.Empty;
-
-                if (hasHeader)
-                {
-                    // map dựa trên headerFields
-                    for (int c = 0; c < headerFields.Count && c < fields.Count; c++)
-                    {
-                        string col = headerFields[c].Trim().ToLower();
-                        string val = fields[c].Trim();
-                        if (col.Contains("ten") || col.Contains("ho") || col.Contains("ho va ten") || col.Contains("hovaten") || col.Contains("hoten"))
+                        if (table.Rows.Count > 0)
                         {
-                            ten = val;
+                            foreach (DataRow r in table.Rows)
+                            {
+                                KhachHang kh = new KhachHang();
+                                kh.HoVaTen= r["HoVaTen"].ToString();
+                                kh.DienThoai = r["DienThoai"].ToString();
+                                kh.DiaChi = r["DiaChi"].ToString();
+
+                                context.KhachHang.Add(kh);
+                            }
+
+                            context.SaveChanges();
+
+                            MessageBox.Show(
+                                "Đã nhập thành công " + table.Rows.Count + " dòng.",
+                                "Thành công",
+                                MessageBoxButtons.OK,
+                                MessageBoxIcon.Information);
+
+                            frmKhachHang_Load(sender, e);
                         }
-                        else if (col.Contains("sdt") || col.Contains("dien") || col.Contains("sodienthoai") || col.Contains("dienthoai"))
+
+                        if (firstRow)
                         {
-                            sdt = val;
-                        }
-                        else if (col.Contains("diachi") || col.Contains("address") || col.Contains("dia chi"))
-                        {
-                            diachi = val;
+                            MessageBox.Show("Tập tin Excel rỗng.",
+                                "Lỗi",
+                                MessageBoxButtons.OK,
+                                MessageBoxIcon.Exclamation);
                         }
                     }
                 }
-                else
+                catch (Exception ex)
                 {
-                    // không có header -> giả định cột: HoVaTen, DienThoai, DiaChi
-                    ten = fields.Count > 0 ? fields[0].Trim() : string.Empty;
-                    sdt = fields.Count > 1 ? fields[1].Trim() : string.Empty;
-                    diachi = fields.Count > 2 ? fields[2].Trim() : string.Empty;
-                }
-
-                // Nếu tất cả rỗng thì bỏ qua
-                if (string.IsNullOrWhiteSpace(ten) && string.IsNullOrWhiteSpace(sdt) && string.IsNullOrWhiteSpace(diachi))
-                {
-                    skipped++;
-                    continue;
-                }
-
-                try
-                {
-                    KhachHang kh = new KhachHang
-                    {
-                        HoVaTen = ten,
-                        DienThoai = sdt,
-                        DiaChi = diachi
-                    };
-                    context.KhachHang.Add(kh);
-                    added++;
-                }
-                catch
-                {
-                    skipped++;
+                    MessageBox.Show(ex.Message,
+                        "Lỗi",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Exclamation);
                 }
             }
-
-            try
-            {
-                context.SaveChanges();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Lỗi khi lưu vào database: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
-            }
-
-            // Tải lại dữ liệu và thông báo kết quả
-            LoadData(context.KhachHang.ToList());
-            MessageBox.Show($"Nhập xong. Đã thêm: {added}, Bỏ qua: {skipped}", "Kết quả nhập", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
         }
 
         private void btnXuat_Click(object sender, EventArgs e)
-        { // Hỏi nơi lưu file CSV
-            using SaveFileDialog sfd = new SaveFileDialog
+        {
+            SaveFileDialog saveFileDialog = new SaveFileDialog();
+            saveFileDialog.Title = "Xuất dữ liệu Khách Hàng ra Excel";
+            saveFileDialog.Filter = "Tập tin Excel|*.xls;*.xlsx";
+            saveFileDialog.FileName = "KhachHang_"
+                + DateTime.Now.ToShortDateString().Replace("/", "_")
+                + ".xlsx";
+
+            if (saveFileDialog.ShowDialog() == DialogResult.OK)
             {
-                Filter = "CSV files (*.csv)|*.csv|All files (*.*)|*.*",
-                Title = "Lưu danh sách khách hàng ra CSV",
-                FileName = "KhachHang.csv",
-                OverwritePrompt = true
-            };
-
-            if (sfd.ShowDialog() != DialogResult.OK)
-            {
-                return; // Người dùng hủy
-            }
-
-            string path = sfd.FileName;
-
-            // Lấy dữ liệu hiện tại (ưu tiên dữ liệu hiển thị trên BindingSource để xuất theo filter nếu có)
-            var items = (bindingSource.DataSource as List<KhachHang>) ?? context.KhachHang.ToList();
-
-            // Hàm escape trường CSV (bọc bằng " và thay " thành "")
-            static string EscapeCsv(string? s)
-            {
-                if (string.IsNullOrEmpty(s)) return "";
-                string v = s.Replace("\"", "\"\"");
-                if (v.Contains(",") || v.Contains("\"") || v.Contains("\n") || v.Contains("\r"))
+                try
                 {
-                    return $"\"{v}\"";
+                    DataTable table = new DataTable();
+
+                    table.Columns.AddRange(new DataColumn[4] {
+                new DataColumn("ID", typeof(int)),
+                new DataColumn("TenKhachHang", typeof(string)),
+                new DataColumn("DienThoai", typeof(string)),
+                new DataColumn("DiaChi", typeof(string))
+            });
+
+                    var khachHang = context.KhachHang.ToList();
+
+                    if (khachHang != null)
+                    {
+                        foreach (var kh in khachHang)
+                        {
+                            table.Rows.Add(kh.ID, kh.HoVaTen, kh.DienThoai, kh.DiaChi);
+                        }
+                    }
+
+                    using (XLWorkbook wb = new XLWorkbook())
+                    {
+                        var sheet = wb.Worksheets.Add(table, "KhachHang");
+                        sheet.Columns().AdjustToContents();
+                        wb.SaveAs(saveFileDialog.FileName);
+
+                        MessageBox.Show(
+                            "Đã xuất dữ liệu ra tập tin Excel thành công.",
+                            "Thành công",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information);
+                    }
                 }
-                return v;
+                catch (Exception ex)
+                {
+                    MessageBox.Show(ex.Message,
+                        "Lỗi",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Exclamation);
+                }
             }
-
-            var sb = new StringBuilder();
-            // Header
-            sb.AppendLine("HoVaTen,DienThoai,DiaChi");
-            foreach (var k in items)
-            {
-                string line = string.Join(",",
-                    EscapeCsv(k.HoVaTen),
-                    EscapeCsv(k.DienThoai),
-                    EscapeCsv(k.DiaChi));
-                sb.AppendLine(line);
-            }
-
-            try
-            {
-                // Ghi file với BOM UTF8 để hiển thị tiếng Việt tốt trong Excel
-                File.WriteAllText(path, sb.ToString(), new UTF8Encoding(true));
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Lỗi khi ghi file: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
-            }
-
-            MessageBox.Show("Xuất file CSV thành công.", "Xuất", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
     }
 }

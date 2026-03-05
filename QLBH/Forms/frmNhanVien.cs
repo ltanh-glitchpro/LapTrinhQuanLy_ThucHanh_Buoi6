@@ -1,15 +1,16 @@
-﻿using QLBH.Data;
+﻿using ClosedXML.Excel;
+using QLBH.Data;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
 using System.Drawing;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using BC = BCrypt.Net.BCrypt; // Thư viện mã hóa mật khẩu BCrypt
-using System.IO;
 namespace QLBH.Forms
 {
     public partial class frmNhanVien : Form
@@ -223,179 +224,144 @@ namespace QLBH.Forms
 
         private void btnNhap_Click(object sender, EventArgs e)
         {
-            // 1. Cấu hình hộp thoại chọn file
-            using OpenFileDialog ofd = new OpenFileDialog
+            OpenFileDialog openFileDialog = new OpenFileDialog();
+            openFileDialog.Title = "Nhập dữ liệu Nhân Viên từ Excel";
+            openFileDialog.Filter = "Tập tin Excel|*.xls;*.xlsx";
+            openFileDialog.Multiselect = false;
+
+            if (openFileDialog.ShowDialog() == DialogResult.OK)
             {
-                Filter = "CSV files (*.csv)|*.csv|All files (*.*)|*.*",
-                Title = "Chọn file CSV chứa danh sách nhân viên",
-                Multiselect = false
-            };
-
-            if (ofd.ShowDialog() != DialogResult.OK) return;
-
-            string path = ofd.FileName;
-            List<string> lines;
-            try
-            {
-                // Đọc file với Encoding UTF8 để giữ được tiếng Việt
-                lines = File.ReadAllLines(path, Encoding.UTF8).ToList();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Không thể đọc file: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
-            }
-
-            if (lines.Count == 0) return;
-
-            // 2. Hàm hỗ trợ tách dòng CSV (giữ nguyên logic xử lý dấu nháy kép của bạn)
-            static List<string> ParseCsvLine(string line)
-            {
-                var result = new List<string>();
-                var cur = new StringBuilder();
-                bool inQuotes = false;
-                for (int i = 0; i < line.Length; i++)
-                {
-                    char c = line[i];
-                    if (inQuotes)
-                    {
-                        if (c == '"')
-                        {
-                            if (i + 1 < line.Length && line[i + 1] == '"') { cur.Append('"'); i++; }
-                            else inQuotes = false;
-                        }
-                        else cur.Append(c);
-                    }
-                    else
-                    {
-                        if (c == '"') inQuotes = true;
-                        else if (c == ',') { result.Add(cur.ToString()); cur.Clear(); }
-                        else cur.Append(c);
-                    }
-                }
-                result.Add(cur.ToString());
-                return result;
-            }
-
-            // 3. Kiểm tra Header
-            var headerFields = ParseCsvLine(lines[0]);
-            bool hasHeader = headerFields.Any(h => h.Trim().ToLower().Contains("ten") || h.Trim().ToLower().Contains("ho"));
-            int startLine = hasHeader ? 1 : 0;
-
-            int added = 0, skipped = 0;
-            string defaultPassword = BC.HashPassword("123456"); // Mật khẩu mặc định cho NV mới
-
-            for (int i = startLine; i < lines.Count; i++)
-            {
-                var fields = ParseCsvLine(lines[i]);
-                if (fields.Count < 1) { skipped++; continue; }
-
-                string ten = "", sdt = "", diachi = "";
-
-                if (hasHeader)
-                {
-                    for (int c = 0; c < headerFields.Count && c < fields.Count; c++)
-                    {
-                        string col = headerFields[c].Trim().ToLower();
-                        string val = fields[c].Trim();
-                        if (col.Contains("ten") || col.Contains("ho")) ten = val;
-                        else if (col.Contains("sdt") || col.Contains("dien")) sdt = val;
-                        else if (col.Contains("diachi") || col.Contains("dia chi")) diachi = val;
-                    }
-                }
-                else
-                {
-                    ten = fields[0].Trim();
-                    sdt = fields.Count > 1 ? fields[1].Trim() : "";
-                    diachi = fields.Count > 2 ? fields[2].Trim() : "";
-                }
-
-                if (string.IsNullOrWhiteSpace(ten)) { skipped++; continue; }
-
                 try
                 {
-                    // TẠO NHÂN VIÊN: Cần bổ sung các trường bắt buộc (Required) trong DB
-                    NhanVien nv = new NhanVien
-                    {
-                        HoVaTen = ten,
-                        DienThoai = sdt,
-                        DiaChi = diachi,
-                        // Quan trọng: Phải có tên đăng nhập và mật khẩu thì mới SaveChanges được
-                        TenDangNhap = !string.IsNullOrEmpty(sdt) ? sdt : "nv_" + Guid.NewGuid().ToString().Substring(0, 5),
-                        MatKhau = defaultPassword,
-                        QuyenHan = false // Mặc định là nhân viên thường
-                    };
-                    context.NhanVien.Add(nv);
-                    added++;
-                }
-                catch { skipped++; }
-            }
+                    DataTable table = new DataTable();
 
-            // 4. Lưu vào CSDL
-            try
-            {
-                context.SaveChanges();
-                LoadData(context.NhanVien.ToList()); // Cập nhật lại Grid
-                MessageBox.Show($"Thành công! Đã thêm: {added}, Bỏ qua: {skipped}.\nLưu ý: Tên đăng nhập mặc định là SĐT, mật khẩu là '123456'.",
-                                "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Lỗi lưu dữ liệu: " + ex.InnerException?.Message ?? ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    using (XLWorkbook workbook = new XLWorkbook(openFileDialog.FileName))
+                    {
+                        IXLWorksheet worksheet = workbook.Worksheet(1);
+                        bool firstRow = true;
+                        string readRange = "";
+
+                        foreach (IXLRow row in worksheet.RowsUsed())
+                        {
+                            if (firstRow)
+                            {
+                                readRange = $"1:{row.LastCellUsed().Address.ColumnNumber}";
+                                foreach (IXLCell cell in row.Cells(readRange))
+                                {
+                                    table.Columns.Add(cell.Value.ToString());
+                                }
+                                firstRow = false;
+                            }
+                            else
+                            {
+                                table.Rows.Add();
+                                int cellIndex = 0;
+                                foreach (IXLCell cell in row.Cells(readRange))
+                                {
+                                    table.Rows[table.Rows.Count - 1][cellIndex] = cell.Value.ToString();
+                                    cellIndex++;
+                                }
+                            }
+                        }
+
+                        if (table.Rows.Count > 0)
+                        {
+                            foreach (DataRow r in table.Rows)
+                            {
+                                NhanVien nv = new NhanVien();
+                                nv.HoVaTen = r["HoVaTen"].ToString();
+                                nv.DienThoai = r["DienThoai"].ToString();
+                                nv.DiaChi = r["DiaChi"].ToString();
+                                nv.QuyenHan = r["QuyenHan"].ToString().ToLower() == "quản lí" ? true : false;
+                                nv.TenDangNhap = r["TenDangNhap"].ToString();
+
+                                context.NhanVien.Add(nv);
+                            }
+
+                            context.SaveChanges();
+
+                            MessageBox.Show(
+                                "Đã nhập thành công " + table.Rows.Count + " dòng.",
+                                "Thành công",
+                                MessageBoxButtons.OK,
+                                MessageBoxIcon.Information);
+
+                            frmNhanVien_Load(sender, e);
+                        }
+
+                        if (firstRow)
+                        {
+                            MessageBox.Show("Tập tin Excel rỗng.",
+                                "Lỗi",
+                                MessageBoxButtons.OK,
+                                MessageBoxIcon.Exclamation);
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(ex.Message,
+                        "Lỗi",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Exclamation);
+                }
             }
         }
 
         private void btnXuat_Click(object sender, EventArgs e)
         {
-            // 1. Kiểm tra xem có dữ liệu để xuất không
-            if (dataGridView.Rows.Count == 0)
+            SaveFileDialog saveFileDialog = new SaveFileDialog();
+            saveFileDialog.Title = "Xuất dữ liệu Nhân Viên ra Excel";
+            saveFileDialog.Filter = "Tập tin Excel|*.xls;*.xlsx";
+            saveFileDialog.FileName = "NhanVien_"
+                + DateTime.Now.ToShortDateString().Replace("/", "_")
+                + ".xlsx";
+
+            if (saveFileDialog.ShowDialog() == DialogResult.OK)
             {
-                MessageBox.Show("Không có dữ liệu để xuất!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            // 2. Cấu hình hộp thoại lưu file
-            using SaveFileDialog sfd = new SaveFileDialog
-            {
-                Filter = "CSV files (*.csv)|*.csv",
-                FileName = "DanhSachNhanVien.csv",
-                Title = "Chọn nơi lưu file CSV"
-            };
-
-            if (sfd.ShowDialog() != DialogResult.OK) return;
-
-            try
-            {
-                StringBuilder sb = new StringBuilder();
-
-                // 3. Tạo dòng tiêu đề (Header)
-                // Bạn có thể tùy chỉnh các cột muốn xuất ở đây
-                sb.AppendLine("ID,HoVaTen,DienThoai,DiaChi,TenDangNhap,QuyenHan");
-
-                // 4. Duyệt qua danh sách dữ liệu trong BindingSource (đã ép kiểu về NhanVien)
-                var danhSach = (List<NhanVien>)bindingSource.DataSource;
-
-                foreach (var nv in danhSach)
+                try
                 {
-                    // Xử lý dữ liệu để tránh lỗi định dạng CSV (nếu địa chỉ có dấu phẩy thì bọc trong dấu nháy kép)
-                    string hoTen = $"\"{nv.HoVaTen}\"";
-                    string dienThoai = $"\"{nv.DienThoai}\"";
-                    string diaChi = $"\"{nv.DiaChi}\"";
-                    string tenDN = $"\"{nv.TenDangNhap}\"";
-                    string quyen = nv.QuyenHan ? "Quản lí" : "Nhân viên";
+                    DataTable table = new DataTable();
 
-                    // Nối thành một dòng CSV
-                    sb.AppendLine($"{nv.ID},{hoTen},{dienThoai},{diaChi},{tenDN},{quyen}");
+                    table.Columns.AddRange(new DataColumn[] {
+                new DataColumn("ID", typeof(int)),
+                new DataColumn("TenNhanVien", typeof(string)),
+                new DataColumn("DienThoai", typeof(string)),
+                new DataColumn("DiaChi", typeof(string)),
+                new DataColumn("QuyenHan", typeof(string)),
+                new DataColumn("TenDangNhap", typeof(string))
+            });
+
+                    var nhanVien = context.NhanVien.ToList();
+
+                    if (nhanVien != null)
+                    {
+                        foreach (var nv in nhanVien)
+                        {
+                            table.Rows.Add(nv.ID, nv.HoVaTen, nv.DienThoai, nv.DiaChi, nv.QuyenHan == true ? "Quản Trị" : "Nhân Viên", nv.TenDangNhap);
+                        }
+                    }
+
+                    using (XLWorkbook wb = new XLWorkbook())
+                    {
+                        var sheet = wb.Worksheets.Add(table, "NhanVien");
+                        sheet.Columns().AdjustToContents();
+                        wb.SaveAs(saveFileDialog.FileName);
+
+                        MessageBox.Show(
+                            "Đã xuất dữ liệu ra tập tin Excel thành công.",
+                            "Thành công",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information);
+                    }
                 }
-
-                // 5. Ghi dữ liệu ra file với encoding UTF-8 (để hiển thị đúng tiếng Việt)
-                File.WriteAllText(sfd.FileName, sb.ToString(), Encoding.UTF8);
-
-                MessageBox.Show("Xuất dữ liệu thành công!", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Lỗi khi xuất file: " + ex.Message, "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                catch (Exception ex)
+                {
+                    MessageBox.Show(ex.Message,
+                        "Lỗi",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Exclamation);
+                }
             }
         }
     }

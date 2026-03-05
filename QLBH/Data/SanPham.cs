@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Drawing;
 
 namespace QLBH.Data
 {
@@ -33,5 +34,7 @@ namespace QLBH.Data
         public int SoLuong { get; set; }
         public string? HinhAnh { get; set; }
         public string? MoTa { get; set; }
+
+        public Image? ImageData { get; set; }
     }
 }
