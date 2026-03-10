@@ -325,7 +325,7 @@ namespace QLBH.Forms
 
                     table.Columns.AddRange(new DataColumn[] {
                 new DataColumn("ID", typeof(int)),
-                new DataColumn("TenNhanVien", typeof(string)),
+                new DataColumn("HoVaTen", typeof(string)),
                 new DataColumn("DienThoai", typeof(string)),
                 new DataColumn("DiaChi", typeof(string)),
                 new DataColumn("QuyenHan", typeof(string)),
